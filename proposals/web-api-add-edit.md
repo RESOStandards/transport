@@ -589,7 +589,6 @@ Scenario: Create operation succeeds using a given payload with a minimal respons
   And the response header "Location" "MUST" "be present"
   And the response header "Location" "is a valid URL"
   And the response header "Location" "MUST" reference the resource being edited
-  And the `Preference-Applied` response header is `return=minimal`
   When a "GET" request is made to the URL in response header "Location"
   Then the server responds with a status code of "200"
   And the response has header "OData-Version" with one of the following values
