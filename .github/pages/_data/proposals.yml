@@ -23,7 +23,7 @@
 proposals:
   # ── Ratified ─────────────────────────────────────────────────────────────
   - name: "Web API Core"
-    rcp: "RCP-37"
+    rcp: "RCP-39"
     slug: "web-api-core"
     status: "ratified"
     version: "2.1.0"

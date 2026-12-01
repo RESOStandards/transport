@@ -27,15 +27,15 @@ Proposals that require certification must have an adopted specification and test
 
 | RCP | Name | Version | Date |
 | :-- | :-- | :-- | :-- |
-| [**RCP-10**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/web-api-add-edit.md) | **Web API Add/Edit** | **1.0.0** | **Dec 2023** |
-| [**RCP-19**](/proposals/validation-expressions.md) | **Web API Validation Expressions** | **1.0.0** | **Dec 2023** |
-| [**RCP-25**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/reso-common-format.md) | **RESO Common Format** | **1.0.0** | **Nov 2023** |
-| [**RCP-27**](https://github.com/RESOStandards/transport/blob/main/proposals/entity-events.md) | **EntityEvent Resource and Replication** | **1.0.0** | **Dec 2023** |
-| [**RCP-28**](https://github.com/RESOStandards/transport/blob/main/proposals/webhooks-push.md) | **Push Replication with EntityEvent and Webhooks** | **1.0.0** | **Dec 2023** |
+| [**RCP-10**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/web-api-add-edit.md) | **Web API Add/Edit** | **2.0** | **Dec 2023** |
+| [**RCP-19**](/proposals/validation-expressions.md) | **Web API Validation Expressions** | **1.0** | **Dec 2023** |
+| [**RCP-25**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/reso-common-format.md) | **RESO Common Format** | **1.7** | **Nov 2023** |
+| [**RCP-27**](https://github.com/RESOStandards/transport/blob/main/proposals/entity-events.md) | **EntityEvent Resource and Replication** | **1.0** | **Dec 2023** |
+| [**RCP-28**](https://github.com/RESOStandards/transport/blob/main/proposals/webhooks-push.md) | **Push Replication with EntityEvent and Webhooks** | **1.0** | **Dec 2023** |
 | [**RCP-36**](https://github.com/RESOStandards/transport/blob/e48bca32dbde6b82410629c826905a08387fa5e9/data-dictionary.md) | **Data Dictionary with Lookup Resource** | **1.7** | **Jan 2021** |
 | [**RCP-36**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/data-dictionary.md) | **Data Dictionary** | **2.0** | **Nov 2023** |
-| [**RCP-37**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/web-api-core.md) | **Web API Core** | **2.0.0** | **Jan 2021** |
-| [**RCP-39**](/proposals/web-api-core.md) | **Web API Core** | **2.1.0** | **Dec 2023** |
+| [**RCP-37**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/web-api-core.md) | **Web API Core** | **2.0** | **Jan 2021** |
+| [**RCP-39**](/proposals/web-api-core.md) | **Web API Core** | **2.1** | **Dec 2023** |
 
 <br />
 
@@ -56,19 +56,19 @@ In progress proposals are ones that are in review by Transport and Certification
 
 | RCP | Name | Version | Date |
 | :-- | :-- | :-- | :-- |
-| [**RCP-22**](https://github.com/RESOStandards/transport/blob/43-migrate-rcp-022-from-confluence/autofill-service.md) | **Autofill Service** | **1.0.0** | **Apr 2019** |
-| [**RCP-35**](https://github.com/RESOStandards/transport/blob/e222c800f2e6ef091fe6c334ce5160456a4e5c56/proposals/rcp-035-single-feeds.md) | **Supporting Single Feeds** | **1.0.0** | **Sept 2023** |
-| [**RCP-42**](https://github.com/RESOStandards/transport/blob/b21579a147a476a95fb0a9457ab6b23d5b7afc0a/proposals/model-and-field-resources.md) | **Model and Field Resources** | **1.0.0** | **Feb 2023** |
-| [**RCP-43**](https://github.com/RESOStandards/transport/issues/77) | **Local Fields and Predictability** | **1.0.0** | **Feb 2023** |
-| [**RCP-44**](https://github.com/RESOStandards/transport/blob/rcp-44-supporting-multiple-metadata-locales/proposals/metadata-locales.md) | **Metadata Internationalization and Locale** | **1.0.0** | **Feb 2023** |
-| [**RCP-45**](https://github.com/RESOStandards/transport/blob/ddb8bc9792173ef1a1d57eb5cb560af21d0fc558/proposals/rcp-45-legacy-deprecated-fields-lookups.md) | **Legacy and Deprecated Data Elements** | **1.0.0** | **Sept 2023** |
-| [**RCP-47**](https://github.com/RESOStandards/transport/blob/015bd6181a3a9f56b1c5b767685761a842e0284c/proposals/related-lookups.md) | **RelatedLookup Resource** | **1.0.0** | **March 2024** |
-| [**RCP-48**](https://github.com/RESOStandards/transport/blob/fc35c711487bcd59ffecd02780feb56269fabd73/proposals/web-api-add-edit-with-media.md) | **Add/Edit with Media** | **1.0.0** | **April 2024** |
-| [**RCP-49**](https://github.com/RESOStandards/transport/issues/142) | **EntityEvent Subscriptions and Filtering** | **1.0.0** | **March 2024** |
-| [**RCP-50**](https://github.com/RESOStandards/transport/blob/rcp-50-data-provenance/proposals/data-provenance.md) | **Data Provenance** | **1.0.0** | **March 2024** |
-| [**RCP-51**](https://github.com/RESOStandards/transport/pull/157) | **DOM Increment** | **1.0.0** | **May 2025** |
-| [**RCP-52**](https://github.com/RESOStandards/transport/discussions/162) | **Listing Advertisement** | **1.0.0** | **May 2025** |
-| [**RCP-54**](https://github.com/RESOStandards/transport/blob/221-uli-resolution-protocol/proposals/uli-resolution-protocol.md) | **ULI Resolution Protocol** | **0.1.0** | **June 2026** |
+| [**RCP-22**](https://github.com/RESOStandards/transport/blob/43-migrate-rcp-022-from-confluence/autofill-service.md) | **Autofill Service** | **1.0** | **Apr 2019** |
+| [**RCP-35**](https://github.com/RESOStandards/transport/blob/e222c800f2e6ef091fe6c334ce5160456a4e5c56/proposals/rcp-035-single-feeds.md) | **Supporting Single Feeds** | **1.0** | **Sept 2023** |
+| [**RCP-42**](https://github.com/RESOStandards/transport/blob/b21579a147a476a95fb0a9457ab6b23d5b7afc0a/proposals/model-and-field-resources.md) | **Model and Field Resources** | **1.0** | **Feb 2023** |
+| [**RCP-43**](https://github.com/RESOStandards/transport/issues/77) | **Local Fields and Predictability** | **1.0** | **Feb 2023** |
+| [**RCP-44**](https://github.com/RESOStandards/transport/blob/rcp-44-supporting-multiple-metadata-locales/proposals/metadata-locales.md) | **Metadata Internationalization and Locale** | **1.0** | **Feb 2023** |
+| [**RCP-45**](https://github.com/RESOStandards/transport/blob/ddb8bc9792173ef1a1d57eb5cb560af21d0fc558/proposals/rcp-45-legacy-deprecated-fields-lookups.md) | **Legacy and Deprecated Data Elements** | **1.0** | **Sept 2023** |
+| [**RCP-47**](https://github.com/RESOStandards/transport/blob/015bd6181a3a9f56b1c5b767685761a842e0284c/proposals/related-lookups.md) | **RelatedLookup Resource** | **1.0** | **March 2024** |
+| [**RCP-48**](https://github.com/RESOStandards/transport/blob/fc35c711487bcd59ffecd02780feb56269fabd73/proposals/web-api-add-edit-with-media.md) | **Add/Edit with Media** | **1.0** | **April 2024** |
+| [**RCP-49**](https://github.com/RESOStandards/transport/issues/142) | **EntityEvent Subscriptions and Filtering** | **1.0** | **March 2024** |
+| [**RCP-50**](https://github.com/RESOStandards/transport/blob/rcp-50-data-provenance/proposals/data-provenance.md) | **Data Provenance** | **1.0** | **March 2024** |
+| [**RCP-51**](https://github.com/RESOStandards/transport/pull/157) | **DOM Increment** | **1.0** | **May 2025** |
+| [**RCP-52**](https://github.com/RESOStandards/transport/discussions/162) | **Listing Advertisement** | **1.0** | **May 2025** |
+| [**RCP-54**](https://github.com/RESOStandards/transport/blob/221-uli-resolution-protocol/proposals/uli-resolution-protocol.md) | **ULI Resolution Protocol** | **0.1** | **June 2026** |
 
 ---
 

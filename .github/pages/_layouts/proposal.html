@@ -8,14 +8,15 @@ layout: default
 <div class="card">
   <div class="card-header">
     <h3>{{ page.title }}</h3>
+    {% assign shown_version = page.version | split: '.' %}
     {% if page.status == "Ratified" %}
-      <span class="badge badge-green">{{ page.rcp }} &middot; v{{ page.version }}</span>
+      <span class="badge badge-green">{{ page.rcp }} &middot; v{{ shown_version[0] }}.{{ shown_version[1] }}</span>
     {% elsif page.status == "Approved" %}
-      <span class="badge badge-blue">{{ page.rcp }} &middot; v{{ page.version }}</span>
+      <span class="badge badge-blue">{{ page.rcp }} &middot; v{{ shown_version[0] }}.{{ shown_version[1] }}</span>
     {% elsif page.status == "Draft" %}
-      <span class="badge badge-orange">{{ page.rcp }} &middot; v{{ page.version }}</span>
+      <span class="badge badge-orange">{{ page.rcp }} &middot; v{{ shown_version[0] }}.{{ shown_version[1] }}</span>
     {% elsif page.rcp %}
-      <span class="badge badge-navy">{{ page.rcp }} &middot; v{{ page.version }}</span>
+      <span class="badge badge-navy">{{ page.rcp }} &middot; v{{ shown_version[0] }}.{{ shown_version[1] }}</span>
     {% endif %}
   </div>
   <div class="card-body content">
