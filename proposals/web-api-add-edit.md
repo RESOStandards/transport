@@ -116,7 +116,7 @@ Note that the _Lookup Resource_ is used in the examples above, so single- and mu
 More than one response format is allowed for create (POST) and update (PATCH) actions. 
 * Servers MAY support returning the representation of the updated record with the response, minimal responses with only headers and no payload, or both.
 * Clients MAY request either response type with the use of the `Prefer` header. Note that the server may not support the given `Prefer` header, so clients should expect either `representation` or `minimal` responses.
-* A server SHOULD indicate the preference it applied in the `Preference-Applied` header. OData makes the header optional; sending it tells the client which response it received. When the header is present, it MUST show the preference that was applied: `return=representation` when the representation is returned, and `return=minimal` when it is not.
+* If the server supports returning the representation, then it MUST indicate this in the `Preference-Applied` header by showing that the preference was applied. 
 
 _From the [OData 4.0 Specification](http://docs.oasis-open.org/odata/odata/v4.0/os/part1-protocol/odata-v4.0-os-part1-protocol.html#_Toc372793631)_:
 
@@ -539,7 +539,7 @@ Scenario: Create operation succeeds using a given payload
   And the response header "Location" "MUST" "be present"
   And the response header "Location" "is a valid URL"
   And the response header "Location" "MUST" reference the resource being edited
-  And the `Preference-Applied` response header, if present, is `return=representation` if the response code was 201
+  And the `Preference-Applied` response header is `return=representation` if the response code was 201
   And the response is valid JSON if the response code was 201
   And the JSON response "MAY" contain "@odata.context" if the response code was 201
   And the JSON response value "@odata.context" "is a valid URL" if the response code was 201
@@ -670,7 +670,7 @@ Scenario: Update operation succeeds using a given payload
   And the response header "EntityId" "MUST" "be present" if the response code was 204
   And the response header "Location" "MUST" "be present" if the response code was 200
   And the response header "Location" "is a valid URL" if the response code was 200
-  And the `Preference-Applied` response header, if present, is `return=representation` if the response code was 200
+  And the `Preference-Applied` response header is `return=representation` if the response code was 200
   And the response header "Location" "MUST" reference the resource being edited if the response code was 200
   And the response is valid JSON if the response code was 200
   And the JSON response "MUST" contain "@odata.etag" if the response code was 200
