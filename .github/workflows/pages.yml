@@ -27,7 +27,7 @@ jobs:
           # Ratified specifications with metadata
           declare -A specs
           specs=(
-            ["web-api-core"]="Web API Core|RCP-37|2.1.0|Ratified"
+            ["web-api-core"]="Web API Core|RCP-39|2.1.0|Ratified"
             ["web-api-add-edit"]="Web API Add/Edit|RCP-10|2.0.0|Ratified"
             ["data-dictionary"]="Data Dictionary|RCP-36|2.0|Ratified"
             ["entity-events"]="EntityEvent Resource and Replication|RCP-27|1.0.0|Ratified"
