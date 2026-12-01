@@ -8,7 +8,7 @@
 | **Date Submitted** | January 2019 |
 | **Date Approved** | December 2023 |
 | **Dependencies** | [Data Dictionary 2.0 EntityEvent Resource](https://dd.reso.org/DD2.0/EntityEvent/) |
-| **Related Links** | [Push Events using Webhooks](https://transport.reso.org/proposals/webhooks-push/) |
+| **Related Links** | [Push Events using Webhooks](https://transport.reso.org/proposals/webhooks/) |
 
 # Synopsis
 The RESO EntityEvent Resource provides an efficient way to represent event streams and replicate data by using the interface of an append-only log.

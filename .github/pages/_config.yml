@@ -6,3 +6,8 @@ collections:
   proposals:
     output: true
     permalink: /proposals/:slug/
+
+# Keeps a renamed specification's published address resolving. A slug is the address a
+# ratified specification is cited by, so a rename must not break citations already made.
+plugins:
+  - jekyll-redirect-from
