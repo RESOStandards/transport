@@ -116,7 +116,7 @@ Note that the _Lookup Resource_ is used in the examples above, so single- and mu
 More than one response format is allowed for create (POST) and update (PATCH) actions. 
 * Servers MAY support returning the representation of the updated record with the response, minimal responses with only headers and no payload, or both.
 * Clients MAY request either response type with the use of the `Prefer` header. Note that the server may not support the given `Prefer` header, so clients should expect either `representation` or `minimal` responses.
-* If the server supports returning the representation, then it MUST indicate this in the `Preference-Applied` header by showing that the preference was applied. 
+* A server MAY indicate the preference it applied in the `Preference-Applied` header, as OData allows. When the header is present, it MUST show the preference that was applied: `return=representation` when the representation is returned, and `return=minimal` when it is not.
 
 _From the [OData "4.01" Specification](http://docs.oasis-open.org/odata/odata/v4.0/os/part1-protocol/odata-v4.0-os-part1-protocol.html#_Toc372793631)_:
 
