@@ -31,14 +31,25 @@ jobs:
             ["web-api-add-edit"]="Web API Add/Edit|RCP-10|2.0.0|Ratified"
             ["data-dictionary"]="Data Dictionary|RCP-36|2.0|Ratified"
             ["entity-events"]="EntityEvent Resource and Replication|RCP-27|1.0.0|Ratified"
-            ["webhooks-push"]="Push Replication with Webhooks|RCP-28|1.0.1|Ratified"
+            ["webhooks"]="Push Replication with Webhooks|RCP-28|1.0.1|Ratified"
             ["reso-common-format"]="RESO Common Format|RCP-25|1.7|Ratified"
             ["validation-expressions"]="Validation Expressions|RCP-19|1.0.0|Ratified"
+          )
+
+          # Earlier published addresses, kept resolving permanently. A slug is the address a
+          # ratified specification is cited by, so a rename must not break citations already made.
+          declare -A aliases
+          aliases=(
+            ["webhooks"]="/proposals/webhooks-push/"
           )
 
           for slug in "${!specs[@]}"; do
             IFS='|' read -r title rcp version status <<< "${specs[$slug]}"
             if [ -f "proposals/$slug.md" ]; then
+              redirect=""
+              if [ -n "${aliases[$slug]:-}" ]; then
+                redirect=$'\nredirect_from:\n  - '"${aliases[$slug]}"
+              fi
               cat > ".github/pages/_proposals/$slug.md" <<FRONT
           ---
           title: "$title"
@@ -46,7 +57,7 @@ jobs:
           version: "$version"
           status: "$status"
           layout: proposal
-          permalink: /proposals/$slug/
+          permalink: /proposals/$slug/$redirect
           ---
 
           FRONT

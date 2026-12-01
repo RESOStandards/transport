@@ -31,7 +31,7 @@ Proposals that require certification must have an adopted specification and test
 | [**RCP-19**](/proposals/validation-expressions.md) | **Web API Validation Expressions** | **1.0** | **Dec 2023** |
 | [**RCP-25**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/reso-common-format.md) | **RESO Common Format** | **1.7** | **Nov 2023** |
 | [**RCP-27**](https://github.com/RESOStandards/transport/blob/main/proposals/entity-events.md) | **EntityEvent Resource and Replication** | **1.0** | **Dec 2023** |
-| [**RCP-28**](https://github.com/RESOStandards/transport/blob/main/proposals/webhooks-push.md) | **Push Replication with EntityEvent and Webhooks** | **1.0** | **Dec 2023** |
+| [**RCP-28**](https://github.com/RESOStandards/transport/blob/main/proposals/webhooks.md) | **Push Replication with EntityEvent and Webhooks** | **1.0** | **Dec 2023** |
 | [**RCP-36**](https://github.com/RESOStandards/transport/blob/e48bca32dbde6b82410629c826905a08387fa5e9/data-dictionary.md) | **Data Dictionary with Lookup Resource** | **1.7** | **Jan 2021** |
 | [**RCP-36**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/data-dictionary.md) | **Data Dictionary** | **2.0** | **Nov 2023** |
 | [**RCP-37**](https://github.com/RESOStandards/transport/blob/a99fb6ca307208280ac51bca1f573e89cb67b202/proposals/web-api-core.md) | **Web API Core** | **2.0** | **Jan 2021** |

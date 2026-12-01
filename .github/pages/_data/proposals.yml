@@ -64,12 +64,12 @@ proposals:
 
   - name: "Push Replication with Webhooks"
     rcp: "RCP-28"
-    slug: "webhooks-push"
+    slug: "webhooks"
     status: "ratified"
     version: "1.0.1"
     date: "2023-12"
     summary: "Push replication of the EntityEvent Resource: data producers push events to consumer APIs using HTTP POST webhooks and RESO Common Format payloads instead of the consumer polling for updates."
-    link: "/proposals/webhooks-push/"
+    link: "/proposals/webhooks/"
     link_type: "spec"
 
   - name: "Validation Expressions"
