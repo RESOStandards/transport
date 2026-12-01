@@ -118,7 +118,7 @@ More than one response format is allowed for create (POST) and update (PATCH) ac
 * Clients MAY request either response type with the use of the `Prefer` header. Note that the server may not support the given `Prefer` header, so clients should expect either `representation` or `minimal` responses.
 * If the server supports returning the representation, then it MUST indicate this in the `Preference-Applied` header by showing that the preference was applied. 
 
-_From the [OData "4.01" Specification](http://docs.oasis-open.org/odata/odata/v4.0/os/part1-protocol/odata-v4.0-os-part1-protocol.html#_Toc372793631)_:
+_From the [OData 4.0 Specification](http://docs.oasis-open.org/odata/odata/v4.0/os/part1-protocol/odata-v4.0-os-part1-protocol.html#_Toc372793631)_:
 
 > 8.2.8.7 Preference return=representation and return=minimal
 > The return=representation and return=minimal preferences are defined in [HTTP-Prefer],
@@ -589,7 +589,7 @@ Scenario: Create operation succeeds using a given payload with a minimal respons
   And the response header "Location" "MUST" "be present"
   And the response header "Location" "is a valid URL"
   And the response header "Location" "MUST" reference the resource being edited
-  And the `Preference-Applied` response header is `return=minimal`
+  And the `Preference-Applied` response header, if present, is `return=minimal` if the response code was 204
   When a "GET" request is made to the URL in response header "Location"
   Then the server responds with a status code of "200"
   And the response has header "OData-Version" with one of the following values
