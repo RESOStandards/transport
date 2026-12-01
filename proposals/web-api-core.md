@@ -42,7 +42,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 # Summary of Changes
 * **Expanded Data Elements** - Support for expanded data elements using OData `$expand` has been added. The Property, Member, Office, Field, and Lookup Resources MUST be available at the top level. All other resources MAY be expanded. Data consumers should be prepared to support either. 
-* **Server-Driven Paging** - In order to improve the ease and ability for data consumers to retrieve data from RESO Web API servers, providers MUST support server-driven paging using `@odata.nextLink`. 
+* **Server-Driven Paging** - In order to improve the ease and ability for data consumers to retrieve data from RESO Web API servers, providers MUST support server-driven paging using `@odata.nextLink`. A `$top=1` request MUST NOT return an `@odata.nextLink`, since one record has been returned and the end of the set has been reached.
 * **String Comparison Operators** - Support for the Lookup Resource was added in Data Dictionary 1.7, meaning that single- and multi-enumerations may be `Edm.String` or `Collection(Edm.String)`, respectively. In order to provide parity with existing enumeration tests, string comparison operators have been added to Web API Core 2.1.0 in order to test those cases. 
 * **`in` Operator** - For servers advertising OData 4.01, the `in` operator is tested for single-valued enumerations. It provides a convenient shorthand for matching a value against a set, for example `StandardStatus in ('Active', 'Pending', 'Closed')`, in place of a chain of `eq` comparisons. 
 * **Resources and Type Coverage** - Testing covers every RESO Data Dictionary resource the server declares unless the applicant names a subset, and full type coverage is required for certification. See [Test Matrix](#test-matrix), [Full Type Coverage](#full-type-coverage) and [Parity with Core 2.0.0 Testing](#parity-with-core-200-testing).
@@ -63,7 +63,7 @@ The RESO Certification Subgroup has requested a new Web API Core specification b
 * These items MAY be expanded into other resources, expanding Member into Property as ListAgent for example, but MUST be available at the top level.
 * Other items, such as Media or HistoryTransactional MAY be available at the top level but also MAY be available as expansions (or both).
 * Web API Core testing only requires one resource to be tested, though providers may test more than one. 
-* Providers who support expand should specify at least one navigation property to test for a given resource.
+* For providers who support expand, at least one navigation property to test for a given resource is selected from the server's metadata.
 * Additional queries on expanded resources WILL NOT be tested at this time. Providers MAY support them as they see fit.
 * Assume the resource being tested is Property, with a navigation property of Media:
   * A GET request will be made to `/Property?$expand=Media` and the Property payload will be checked for a collection-based property called Media, and each result in the collection will be validated against the OData EntityType advertised in the metadata for Media. 
@@ -82,7 +82,7 @@ This functionality is needed so that data consumers may reliably consume data wh
 Basic tests are included in the Web API Core 2.1.0 tests, but the majority of nextLink testing is done in [Data Dictionary testing](https://transport.reso.org/proposals/data-dictionary/#schema-validation), which could result in a failure of nextLink-based operations even if the provider passed Web API Core 2.1.0 testing. 
 
 * A count will be made on the given resource being tested to ensure there are records. 
-* A request will be made using `$top=1`. This should NOT contain `@odata.nextLink`, since one record should be available, and we’ve reached the end of the set.
+* A request will be made using `$top=1`. This MUST NOT contain `@odata.nextLink`, since one record should be available, and we’ve reached the end of the set.
 * Several pages (10+) of records will be fetched using `@odata.nextLink` without any additional `$filter` parameters to ensure that the data returned with each response does not match any of the previous responses. 
 * Next links with `$filter` will also be tested. Since ModificationTimestamp is the only required field at this point, it will be used. 
   * A `$filter` request will be made for records greater than one year back using the timestamp field being tested in the Web API Core tests, and several pages (10+), will be fetched to ensure that each page has an `@odata.nextLink`, when applicable. If the total number of records are fetched during this process, the last page will be checked to ensure there is no nextLink. This testing will be done using the greater than (`gt`) operator. 
@@ -98,7 +98,7 @@ With the current Web API Core tests, both single- and multi-valued enumerations 
 String-based enumerations were added to Data Dictionary 1.7+ using the Lookup resource. There is currently no way to test this case in Web API Core 2.0.0. 
 
 The following tests support this case: 
-* Providers will supply a LookupName to test for single- and multi-valued enumerations, as well as sample values for each case. For single-valued enumerations, there will be one sample value, and for multi-valued enumerations there will be two. 
+* A LookupName to test for single- and multi-valued enumerations is selected from the server's metadata, and the sample values for each case are taken from the server's data. A provider may name the field to test instead. For single-valued enumerations, there will be one sample value, and for multi-valued enumerations there will be two. 
 * Data will be consumed from the Lookup Resource and validated. The provided LookupName will be checked to ensure it’s present in the Lookup Resource data, as will the lookup values.
 * For single-valued enumeration tests, assume that the LookupName provided is “StandardStatus” with a sample value of “Active” - the following requests will be made, and resulting data validated to ensure it matches the given queries:
   * `GET /Property?$filter=StandardStatus eq 'Active'`
@@ -3075,7 +3075,7 @@ The following queries are new in Web API Core 2.1.0 (RCP-039).
 | **Sample Query** | ```GET https://api.reso.org/Property?$expand=Media``` |
 | **Section** | [Support for Expanded Data Elements](#support-for-expanded-data-elements) |
 | **Acceptance Test** | [Source](#scenario-expand) |
-| **Notes** | The provider specifies at least one navigation property to test. Keys collected from the first request also drive a `GET /Property('XXXXX')/Media` request. New in 2.1.0. |
+| **Notes** | At least one navigation property to test is selected from the server's metadata. Keys collected from the first request also drive a `GET /Property('XXXXX')/Media` request. New in 2.1.0. |
 
 <br />
 
