@@ -539,7 +539,7 @@ Scenario: Create operation succeeds using a given payload
   And the response header "Location" "MUST" "be present"
   And the response header "Location" "is a valid URL"
   And the response header "Location" "MUST" reference the resource being edited
-  And the `Preference-Applied` response header is `return=representation` if the response code was 201
+  And the `Preference-Applied` response header, if present, is `return=representation` if the response code was 201
   And the response is valid JSON if the response code was 201
   And the JSON response "MAY" contain "@odata.context" if the response code was 201
   And the JSON response value "@odata.context" "is a valid URL" if the response code was 201
@@ -589,6 +589,7 @@ Scenario: Create operation succeeds using a given payload with a minimal respons
   And the response header "Location" "MUST" "be present"
   And the response header "Location" "is a valid URL"
   And the response header "Location" "MUST" reference the resource being edited
+  And the `Preference-Applied` response header, if present, is `return=minimal` if the response code was 204
   When a "GET" request is made to the URL in response header "Location"
   Then the server responds with a status code of "200"
   And the response has header "OData-Version" with one of the following values
@@ -669,7 +670,7 @@ Scenario: Update operation succeeds using a given payload
   And the response header "EntityId" "MUST" "be present" if the response code was 204
   And the response header "Location" "MUST" "be present" if the response code was 200
   And the response header "Location" "is a valid URL" if the response code was 200
-  And the `Preference-Applied` response header is `return=representation` if the response code was 200
+  And the `Preference-Applied` response header, if present, is `return=representation` if the response code was 200
   And the response header "Location" "MUST" reference the resource being edited if the response code was 200
   And the response is valid JSON if the response code was 200
   And the JSON response "MUST" contain "@odata.etag" if the response code was 200
