@@ -34,7 +34,7 @@ This End User License Agreement (the "EULA") is entered into by and between the 
   - [Section 2.7: Pulling Events Through a Subscription](#section-27-pulling-events-through-a-subscription)
   - [Section 2.8: Pushing Events Through a Subscription](#section-28-pushing-events-through-a-subscription)
   - [Section 2.9: Signing Deliveries](#section-29-signing-deliveries)
-  - [Section 2.10: Credentials for the Callback](#section-210-credentials-for-the-callback)
+  - [Section 2.10: Authenticating a Delivery](#section-210-authenticating-a-delivery)
   - [Section 2.11: Endpoint Verification](#section-211-endpoint-verification)
   - [Section 2.12: Failed Deliveries and Retries](#section-212-failed-deliveries-and-retries)
 - [Section 3: Certification](#section-3-certification)
@@ -194,7 +194,6 @@ A producer MUST declare a resource named `EntityEventSubscription` in its metada
 | EntityEventFilter | String | Yes | 8000 | | The filter that selects the events of the subscription, in the OData $filter format over the EntityEvent Resource. |
 | EntityEventSequence | Number | No | | | The EntityEventSequence of the last event the consumer received through the subscription. |
 | CallbackUrl | String | Yes | 8000 | | The Uniform Resource Locator (URL) that the producer sends the events of the subscription to. |
-| CallbackCredentialId | String | Yes | 255 | | The identifier of the credentials, established with the producer outside this resource, that the producer presents to the CallbackUrl. |
 | EntityEventSource | String | Yes | 255 | | The consumer's label for the subscription, which the producer sends with each delivery. |
 | ActiveYN | Boolean | No | | | Indicates whether or not the subscription is started. |
 | SigningSecret | String | Yes | | | The secret that signs the deliveries of the subscription, present only in the response that creates or replaces it. |
@@ -222,7 +221,6 @@ The entity type:
   <Property Name="EntityEventFilter" Type="Edm.String" MaxLength="8000"/>
   <Property Name="EntityEventSequence" Type="Edm.Int64" Nullable="false"/>
   <Property Name="CallbackUrl" Type="Edm.String" MaxLength="8000"/>
-  <Property Name="CallbackCredentialId" Type="Edm.String" MaxLength="255"/>
   <Property Name="EntityEventSource" Type="Edm.String" MaxLength="255"/>
   <Property Name="ActiveYN" Type="Edm.Boolean" Nullable="false"/>
   <Property Name="SigningSecret" Type="Edm.String"/>
@@ -279,7 +277,6 @@ HTTP/2 201 Created
   "EntityEventFilter": "ResourceName eq 'OpenHouse' and EventTypes/any(EventType: EventType eq 'Canceled')",
   "EntityEventSequence": 103,
   "CallbackUrl": "https://my.api.com/feeds",
-  "CallbackCredentialId": null,
   "EntityEventSource": "OpenHouse Canceled",
   "ActiveYN": false,
   "SigningSecret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
@@ -287,7 +284,7 @@ HTTP/2 201 Created
 }
 ```
 
-**Update.** The consumer changes a subscription with a `PATCH` request to its URL, as RCP-10 defines. The consumer can change `EntityEventFilter`, `EntityEventSequence`, `CallbackUrl`, `CallbackCredentialId`, `EntityEventSource` and `ActiveYN`, and can ask for a new signing secret ([Section 2.9](#section-29-signing-deliveries)). Setting `EntityEventSequence` moves the position: back to receive events again, or forward to skip them. A started subscription continues from the new position, and a message that was already on its way can still arrive.
+**Update.** The consumer changes a subscription with a `PATCH` request to its URL, as RCP-10 defines. The consumer can change `EntityEventFilter`, `EntityEventSequence`, `CallbackUrl`, `EntityEventSource` and `ActiveYN`, and can ask for a new signing secret ([Section 2.9](#section-29-signing-deliveries)). Setting `EntityEventSequence` moves the position: back to receive events again, or forward to skip them. A started subscription continues from the new position, and a message that was already on its way can still arrive.
 
 The producer also changes a started subscription as it delivers ([Section 2.8](#section-28-pushing-events-through-a-subscription)), so an ETag the consumer holds can be out of date. As OData defines for `If-Match`, the producer answers an update whose ETag no longer matches with `412 Precondition Failed` (OData Protocol, Section 8.2.4); the consumer then reads the subscription again.
 
@@ -345,7 +342,6 @@ HTTP/2 200 OK
   "EntityEventFilter": "ResourceName eq 'OpenHouse' and EventTypes/any(EventType: EventType eq 'Canceled')",
   "EntityEventSequence": 103,
   "CallbackUrl": "https://my.api.com/feeds",
-  "CallbackCredentialId": null,
   "EntityEventSource": "OpenHouse Canceled",
   "ActiveYN": true,
   "SigningSecret": null,
@@ -440,7 +436,6 @@ When a subscription has a `CallbackUrl` and is started, the producer MUST send i
 | `Content-Type` | `application/json` |
 | `webhook-id`, `webhook-timestamp`, `webhook-signature` | As [Section 2.9](#section-29-signing-deliveries) defines. |
 | `EntityEventSource` | The subscription's `EntityEventSource`, when it has one. This is the consumer label of RCP-28. |
-| `Authorization` | The credentials `CallbackCredentialId` names, when the subscription has one ([Section 2.10](#section-210-credentials-for-the-callback)). |
 
 A producer MUST send the `EntityEventSource` header on every delivery of a subscription whose `EntityEventSource` is not null.
 
@@ -531,18 +526,13 @@ POST https://my.api.com/feeds
 {"@reso.context":"urn:reso:metadata:2.0:resource:entityevent","EntityEventSequence":117,"ResourceName":"OpenHouse","ResourceRecordKey":"2001","EventTypes":["Canceled"]}
 ```
 
-## Section 2.10: Credentials for the Callback
+## Section 2.10: Authenticating a Delivery
 
-A signature tells the consumer that a delivery came from the producer and was not altered. It is not authorization. A consumer MAY also require the producer to present credentials, for example an OAuth2 bearer token in the `Authorization` header as the examples of RCP-28 show.
+A delivery under this endorsement is authenticated by its signature. The consumer authorized itself to the producer when it created the subscription, the producer returned a secret that only the two of them hold and every delivery is signed with it (Section 2.9). A producer MUST NOT send an `Authorization` header with a delivery, and the EntityEventSubscription Resource carries no credentials.
 
-Credentials are never sent to the EntityEventSubscription Resource, and `CallbackCredentialId` is an identifier, never the credential itself. The consumer establishes them with the producer through a secure process outside this specification, the producer gives them an identifier and the subscription refers to them by that identifier in `CallbackCredentialId`.
+This is this endorsement's own rule, for the subscriptions it defines. RCP-28 requires the consumer to establish authorization with the producer using an OAuth2 bearer token, and that requirement is unchanged: it applies to a producer that pushes under RCP-28 without a subscription. A subscription under this endorsement does not use it.
 
-* When `CallbackCredentialId` is not null, the producer MUST present those credentials in the `Authorization` header of every delivery of the subscription.
-* A producer MUST refuse, with `400 Bad Request` and `target` `CallbackCredentialId`, a create or update request whose `CallbackCredentialId` does not identify credentials the client established with it.
-
-`CallbackCredentialId` is resolved only by the producer that issued it, against the credentials that client established there; it has no meaning to any other system.
-
-**Not decided.** RCP-28 requires the consumer to establish authorization with the producer using a bearer token, and this endorsement depends on RCP-28. Whether a delivery under this endorsement needs that token as well as its signature, or the signature is enough, is not decided ([Open Questions](#open-questions)), and neither is how credentials are established or which kinds a producer supports. `CallbackCredentialId` is nullable in this draft so that either answer can be written in without changing the resource; the draft does not say that a subscription without credentials conforms.
+The original proposal carried a `CallbackCredentialId` field, an identifier of credentials established with the producer in a separate process. This draft does not include it. Credentials presented to the consumer, for example an OAuth2 bearer token, are a possible later addition; a signature shows who sent a delivery and that it was not altered, and some consumers will want authorization as well.
 
 ## Section 2.11: Endpoint Verification
 
@@ -633,7 +623,7 @@ RESO will validate the following for a **producer**.
 * A subscription created without `EntityEventSequence` is returned with an `EntityEventSequence` that is not less than that of the most recent event the EntityEvent Resource returned to the same client immediately before the request, and no event from before the request is returned or delivered through it.
 * A subscription created without a `CallbackUrl` and without `ActiveYN` is returned with `ActiveYN` `true`. One created with a `CallbackUrl` is returned with `ActiveYN` `false`, and a create request with a `CallbackUrl` and `ActiveYN` `true` is refused.
 * A create request with a `CallbackUrl` returns the representation with a `SigningSecret`, including when the request asks for `return=minimal`.
-* Create and update requests with each of the following are answered with `400 Bad Request` and an RCP-10 error response whose `details` names the field, and a read afterward shows that nothing changed: an `EntityEventFilter` that is not a valid filter; an `EntityEventFilter` that refers to `EntityEventSequence`; a `SigningSecret` that is not null; a `CallbackCredentialId` that identifies nothing.
+* Create and update requests with each of the following are answered with `400 Bad Request` and an RCP-10 error response whose `details` names the field, and a read afterward shows that nothing changed: an `EntityEventFilter` that is not a valid filter; an `EntityEventFilter` that refers to `EntityEventSequence`; a `SigningSecret` that is not null.
 * `ResourceName eq '<name>'` is accepted in `EntityEventFilter`. When the producer serves `EventTypes`, so are the `any` expression of Section 2.3 and the two joined by `and`.
 * After a subscription is deleted, a read of it is answered with `404 Not Found` and the test endpoint receives no further delivery for it.
 
@@ -650,7 +640,7 @@ RESO will validate the following for a **producer**.
 * The events arrive in ascending order of `EntityEventSequence`. While the test endpoint answers a message with a failure, no message with later events arrives.
 * After the test endpoint answers a delivery with `200`, a read of the subscription shows `EntityEventSequence` equal to the highest sequence in that message.
 * Each event delivered is also returned by the EntityEvent Resource to the subscription's owner.
-* When the subscription has an `EntityEventSource`, every delivery carries it in the `EntityEventSource` header. When it has a `CallbackCredentialId`, every delivery carries the `Authorization` header.
+* When the subscription has an `EntityEventSource`, every delivery carries it in the `EntityEventSource` header. No delivery carries an `Authorization` header.
 
 **Signing**
 
@@ -767,7 +757,6 @@ A consumer wants to hear about canceled open houses at its own endpoint.
   "EntityEventFilter": "ResourceName eq 'OpenHouse' and EventTypes/any(EventType: EventType eq 'Canceled')",
   "EntityEventSequence": 117,
   "CallbackUrl": "https://my.api.com/feeds",
-  "CallbackCredentialId": null,
   "EntityEventSource": "OpenHouse Canceled",
   "ActiveYN": false,
   "SigningSecret": null,
@@ -829,25 +818,13 @@ HTTP/2 200 OK
 
 It then updates `EntityEventSequence` to 110, and the next read returns only later events ([Section 2.7](#section-27-pulling-events-through-a-subscription)).
 
-A third consumer has established credentials with the producer, which identified them as `credentials1234`. Its create request names them:
-
-```json
-{
-  "EntityEventFilter": "EventTypes/any(EventType: EventType eq 'Delete Fraud')",
-  "CallbackUrl": "https://my.api.com/fraud",
-  "CallbackCredentialId": "credentials1234"
-}
-```
-
-The producer returns the subscription with `"CallbackCredentialId": "credentials1234"`, and each of its deliveries carries the header `Authorization: Bearer <token>` with the signature headers.
-
 The signatures in this document were computed with the secrets shown, by the formula of Section 2.9. The first secret, the challenge, the verification key and the challenge response are the examples published in the Standard Webhooks endpoint verification extension.
 
 ## Open Questions
 
 These are decisions the Workgroup has not made. The draft states one answer for each so that it can be implemented and tested, and each can change.
 
-1. **Credentials for the callback.** `CallbackCredentialId` is carried from the original proposal, which asked whether credentials belong in the subscription or are added in another process and referred to by an identifier. Discussion #144 assumed a secure process outside the subscription. That process is not specified here. RCP-28 requires the consumer to establish authorization with a bearer token. Does a delivery under this endorsement need that token as well as its signature, or is the signature enough, and if it is enough, does RCP-28 change to match in its next major version? Section 2.10 leaves this undecided.
+1. **Credentials in addition to the signature.** A delivery under this endorsement is authenticated by its signature alone (Section 2.10), and `CallbackCredentialId` from the original proposal is not included. Discussion #144 records that some implementers also want OAuth2 credentials on a push. Whether to add them later, and whether RCP-28 moves to signatures in its next major version, is for the Workgroup.
 2. **What event type values reveal.** The original proposal said RESO would provide a few well-known values that do not reveal information about the record, for example a status change and not a closed listing. The values of `EntityEventTypes` say more than that. Whether this document needs to say anything about it is a question for the Workgroup; the values themselves are the Data Dictionary's.
 3. **Who keeps the position.** The original proposal assumed the consumer remembers where it is in the feed and left the alternative for discussion. This draft has the producer move the position as pushes succeed, because starting, stopping and retrying need a position on the producer, and has the consumer move it for pulls.
 4. **Whether the position is inclusive.** This draft follows the field's definition in the original proposal, the last sequence the client received, so delivery continues with later events. A note in the same proposal describes resuming with the first event greater than or equal to the value sent.
