@@ -1,0 +1,48 @@
+{
+  "name": "@reso-standards/validation-expression",
+  "version": "0.1.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RESOStandards/reso-tools.git",
+    "directory": "validation-expression"
+  },
+  "description": "RESO Validation Expression (RCP-19) parser and a two-way transpiler between Validation Expressions and the Common Expression Language (CEL).",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "grammar",
+    "doc",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "generate": "node scripts/generate.mjs",
+    "dev": "tsc --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "antlr4ng": "3.0.16"
+  },
+  "devDependencies": {
+    "@bufbuild/cel": "0.6.2",
+    "antlr-ng": "1.0.10",
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.12"
+  }
+}

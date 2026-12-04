@@ -1,0 +1,39 @@
+RESO Validation Expression
+
+This package includes material from other projects. Each item is listed with its source, its
+license and the place it is kept.
+
+--------------------------------------------------------------------------------
+CEL grammar
+--------------------------------------------------------------------------------
+
+File:     grammar/CEL.g4, and the parser generated from it in src/generated/cel/
+Source:   https://github.com/google/cel-go, parser/gen/CEL.g4, tag v0.30.0
+          (commit a492a702877fee0079ad2863d58b53e5ac79d1da)
+License:  Apache License, Version 2.0. A copy is kept in grammar/CEL.LICENSE.txt.
+Notice:   Copyright 2018 Google LLC
+Changes:  None. The file is byte-for-byte the upstream file, with its license header.
+
+--------------------------------------------------------------------------------
+RCP-19 Validation Expression grammar
+--------------------------------------------------------------------------------
+
+File:     grammar/ValidationExpression.ratified.g4
+Source:   https://github.com/RESOStandards/transport,
+          artifacts/grammars/rcp-19/ValidationExpression.g4
+          (commit 6c94f12516c3ebae9a569f74e063a698d40ee2f7)
+License:  RESO EULA, https://www.reso.org/eula/
+Notice:   Taken from: https://github.com/darnjo/rcp019/blob/master/LICENSE
+          Copyright (c) 2018 Joshua Darnell (josh@kurotek.com)
+Changes:  None. grammar/ValidationExpression.g4 is a corrected copy, and
+          grammar/DEVIATIONS.md lists every difference.
+
+--------------------------------------------------------------------------------
+RCP-19 test file
+--------------------------------------------------------------------------------
+
+File:     tests/fixtures/rcp-19/tests.txt
+Source:   https://github.com/RESOStandards/transport, artifacts/grammars/rcp-19/tests.txt
+          (commit 6c94f12516c3ebae9a569f74e063a698d40ee2f7)
+License:  RESO EULA, https://www.reso.org/eula/
+Changes:  None.
