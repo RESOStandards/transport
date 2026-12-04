@@ -835,7 +835,6 @@ These are decisions the Workgroup has not made. The draft states one answer for 
 9. **Retry attributes.** The original proposal asked whether retry and dead-letter attributes are communicated in the subscription. This draft leaves them to the producer's documentation and adds no fields for them.
 10. **The timestamp tolerance.** Standard Webhooks leaves it to the consumer. Should RESO fix it at five minutes?
 11. **Certifying consumers.** Section 3 lists consumer checks. Whether they form a separate endorsement, and what it is called, is not decided.
-12. **Authors.** RCP-27 and RCP-28, which this proposal extends, list a second author. The author list of this proposal is to be confirmed.
 
 <br /><br />
 
