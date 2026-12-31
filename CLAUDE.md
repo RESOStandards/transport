@@ -50,6 +50,8 @@ All DD reference tooling lives in [`.reso/tools/dd/`](.reso/tools/dd/). The XLSX
 | `dd-sheet-linter.py` | Read-only **validation** of an XLSX, in the per-version layout (Fields, Lookups) or the version 2 layout (Model, Field, Lookup): structure, PascalCase, duplicates, Unicode cleanliness, empty enumerations, synonym collisions, the SimpleDataType/LookupStatus agreement check, no leading or trailing whitespace in any cell, OData simple identifiers for model and field names, exact LookupName joins, names that differ only by case, and, with `--release`, the acronym convention for new names and Draft status for rows added after the release. |
 | `lint-dd-sheet.py` | The **writer**: normalizes an XLSX in place — canonical `dd.reso.org` URLs and whitespace trim. openpyxl, never SheetJS. |
 | `diff-dd-sheet.py` | Row-level XLSX/JSON diffs (markdown for PR comments and `CHANGELOG.md`). |
+| `dd_model.py` | Library: reads a DD version from either sheet layout or either JSON shape into one shape, so a change of layout never reads as a change to the standard. |
+| `dd_evolution.py` | Library: the version break test. Classifies every difference between two versions with the release level it requires (PATCH, MINOR or MAJOR) and what a provider may do while the element changes, then checks a version's Change Log, its LookupStatus agreement and its seeding links. The reasoning for LookupStatus changes is in `dd-lookup-status-changes.md`. |
 
 Validation (read-only) and normalization (write) are deliberately separate tools: `dd-sheet-linter.py` reports, `lint-dd-sheet.py` writes.
 
