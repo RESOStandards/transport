@@ -1,7 +1,7 @@
 {
   "description": "RESO Data Dictionary 2.0 Reference Metadata",
   "version": "2.0",
-  "generatedOn": "2026-10-07T14:55:22.000Z",
+  "generatedOn": "2026-12-31T06:58:28.000Z",
   "resources": [
     "Association",
     "Caravan",
@@ -21023,7 +21023,7 @@
         },
         {
           "term": "Core.Description",
-          "value": "A list of phone types (e.g., Home, Mobile, Second) that do not already exist in the given phone fields or if a second type of phone field is needed. "
+          "value": "A list of phone types (e.g., Home, Mobile, Second) that do not already exist in the given phone fields or if a second type of phone field is needed."
         }
       ],
       "maxLength": 25,
@@ -24968,7 +24968,7 @@
         },
         {
           "term": "Core.Description",
-          "value": "The standard name of the time zone of the property where the lockbox/smart lock is located, as provided by the IANA tz database. "
+          "value": "The standard name of the time zone of the property where the lockbox/smart lock is located, as provided by the IANA tz database."
         }
       ],
       "maxLength": 150,
@@ -27921,7 +27921,7 @@
         },
         {
           "term": "Core.Description",
-          "value": "A list of phone types (e.g., Home, Mobile, Second) that do not already exist in the given phone fields or if a second type of phone field is needed. "
+          "value": "A list of phone types (e.g., Home, Mobile, Second) that do not already exist in the given phone fields or if a second type of phone field is needed."
         }
       ],
       "maxLength": 25,
@@ -45464,7 +45464,7 @@
         },
         {
           "term": "Core.Description",
-          "value": "An architectural style that is typically a metal pole barn or other barn-like structure with a living area that encompasses a portion of or the entire building. "
+          "value": "An architectural style that is typically a metal pole barn or other barn-like structure with a living area that encompasses a portion of or the entire building."
         },
         {
           "term": "RESO.OData.Metadata.LegacyODataValue",
@@ -104763,11 +104763,11 @@
       "annotations": [
         {
           "term": "RESO.OData.Metadata.StandardName",
-          "value": "Appraiser "
+          "value": "Appraiser"
         },
         {
           "term": "RESO.DDWikiUrl",
-          "value": "https://dd.reso.org/DD2.0/lookups/OfficeCorporateLicenseType/Appraiser%20/"
+          "value": "https://dd.reso.org/DD2.0/lookups/OfficeCorporateLicenseType/Appraiser/"
         },
         {
           "term": "Core.Description",

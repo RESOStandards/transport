@@ -10320,7 +10320,7 @@
       </EnumType>
       <EnumType Name="OfficeCorporateLicenseType">
         <Member Name="Appraiser" Value="0">
-          <Annotation Term="RESO.OData.Metadata.StandardName" String="Appraiser "/>
+          <Annotation Term="RESO.OData.Metadata.StandardName" String="Appraiser"/>
         </Member>
         <Member Name="Broker" Value="1">
           <Annotation Term="RESO.OData.Metadata.StandardName" String="Broker"/>
