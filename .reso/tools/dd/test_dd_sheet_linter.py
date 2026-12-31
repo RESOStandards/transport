@@ -252,3 +252,232 @@ def test_end_to_end_flags_empty_enumeration():
     assert "BadEnum" in result.stdout
     assert result.stdout.count("defines no values") == 1  # only BadEnum; GoodEnum + OpenEnum are clean
     assert "referential" not in result.stdout  # the removed name-match note must not resurface
+
+
+# --- the version 2 layout (Model, Field and Lookup tabs) -----------------------------------------
+#
+# Names here are either from published versions (1.7, 2.0, 2.1) or made up for the test.
+
+
+def _ws(header, *rows, title="Field"):
+    wb = Workbook()
+    ws = wb.active
+    ws.title = title
+    ws.append(header)
+    for r in rows:
+        ws.append(list(r))
+    return ws
+
+
+def test_edge_whitespace_flags_any_text_cell_once_per_value():
+    ws = _ws(
+        ["LookupName", "StandardLookupValue", "Definition"],
+        ("PoolFeatures ", "Heated", "A heated pool."),
+        ("PoolFeatures ", "Indoor", "An indoor pool."),
+        ("Sewer", " Septic", "A septic system. "),
+        ("Sewer", "Public Sewer", "Connected to a public sewer."),
+        title="Lookup",
+    )
+    out = linter.edge_whitespace_cells(ws, "Lookup")
+    assert len(out) == 3
+    assert any("'PoolFeatures '" in m and "rows 2-3" in m for m in out)
+    assert any("' Septic'" in m and "row 4" in m for m in out)
+    assert any("Definition" in m and "row 4" in m for m in out)
+
+
+def test_edge_whitespace_ignores_inner_spaces_and_non_text():
+    ws = _ws(["StandardLookupValue", "SuggestedLength"], ("Public Sewer", 25), title="Lookup")
+    assert linter.edge_whitespace_cells(ws, "Lookup") == []
+
+
+def test_simple_identifier_flags_invalid_names():
+    rows = [
+        {"ModelName": "Property", "ModelType": "Resource"},
+        {"ModelName": "Lot Size", "ModelType": "Shape"},
+        {"ModelName": "1stFloor", "ModelType": "Shape"},
+        {"ModelName": "Open-House", "ModelType": "Resource"},
+        {"ModelName": "A" * 129, "ModelType": "Resource"},
+    ]
+    out = linter.simple_identifier_errors(rows, ["ModelName"], "Model")
+    assert len(out) == 4
+    assert not any("'Property'" in m for m in out)
+
+
+def test_simple_identifier_accepts_the_odata_production():
+    rows = [{"StandardName": n} for n in ("ListPrice", "_Private", "Doh1", "A" * 128)]
+    assert linter.simple_identifier_errors(rows, ["StandardName"], "Field") == []
+
+
+def test_simple_identifier_skips_blank_cells_and_missing_columns():
+    assert linter.simple_identifier_errors([{"StandardName": "ListPrice"}], ["SourceModelName"], "Field") == []
+
+
+def test_lookup_name_mismatch_names_the_spelling_that_exists():
+    fields = [
+        {"ModelName": "Property", "StandardName": "RoadSurface", "LookupName": "Roadsurface",
+         "LookupStatus": "Open with Enumerations"},
+        {"ModelName": "Property", "StandardName": "Sewer", "LookupName": "Sewer",
+         "LookupStatus": "Open with Enumerations"},
+    ]
+    lookups = [
+        {"LookupName": "RoadSurface", "StandardLookupValue": "Gravel"},
+        {"LookupName": "Sewer", "StandardLookupValue": "Public Sewer"},
+    ]
+    out = linter.lookup_name_mismatches(fields, lookups, resource_col="ModelName")
+    assert len(out) == 1
+    assert "Property.RoadSurface" in out[0] and "'Roadsurface'" in out[0] and "'RoadSurface'" in out[0]
+
+
+def test_lookup_name_mismatch_ignores_open_fields_with_no_values():
+    fields = [{"ModelName": "Property", "StandardName": "City", "LookupName": "City", "LookupStatus": "Open"}]
+    assert linter.lookup_name_mismatches(fields, [], resource_col="ModelName") == []
+
+
+def _occurrences(field_rows=(), lookup_rows=(), model_rows=(), release="2.2"):
+    tabs = {
+        "Field": [dict(zip(("ModelName", "StandardName", "LookupName", "AddedInVersion"), r)) for r in field_rows],
+        "Lookup": [dict(zip(("LookupName", "StandardLookupValue", "AddedInVersion"), r)) for r in lookup_rows],
+        "Model": [dict(zip(("ModelName", "AddedInVersion"), r)) for r in model_rows],
+    }
+    return linter.identifier_occurrences(tabs, release)
+
+
+def test_case_only_collision_with_a_new_name_is_an_error():
+    occ = _occurrences(
+        field_rows=[("Property", "RoadSurface", "Roadsurface", "2.2")],
+        lookup_rows=[("RoadSurface", "Gravel", "2.2")],
+    )
+    errors, warnings = linter.case_only_collisions(occ)
+    assert len(errors) == 1 and not warnings
+    assert "Roadsurface" in errors[0] and "RoadSurface" in errors[0]
+
+
+def test_case_only_collision_between_published_names_is_a_warning():
+    occ = _occurrences(field_rows=[
+        ("Property", "OriginatingSystemID", None, "1.5"),
+        ("Association", "OriginatingSystemId", None, "2.0"),
+    ])
+    errors, warnings = linter.case_only_collisions(occ)
+    assert not errors and len(warnings) == 1
+    assert "OriginatingSystemID" in warnings[0] and "OriginatingSystemId" in warnings[0]
+
+
+def test_no_collision_when_names_match_exactly():
+    occ = _occurrences(
+        field_rows=[("Property", "Sewer", "Sewer", "1.7"), ("Building", "Sewer", "Sewer", "2.1")],
+        lookup_rows=[("Sewer", "Public Sewer", "1.7")],
+    )
+    assert linter.case_only_collisions(occ) == ([], [])
+
+
+def test_new_name_with_an_all_capitals_acronym_is_an_error():
+    occ = _occurrences(field_rows=[("Example", "ExampleURL", None, "2.2"), ("Example", "ExampleMLSId", None, "2.3")])
+    errors, warnings = linter.acronym_findings(occ)
+    assert len(errors) == 2 and not warnings
+    assert any("ExampleURL" in m and "ExampleUrl" in m for m in errors)
+    assert any("ExampleMLSId" in m and "ExampleMlsId" in m for m in errors)
+
+
+def test_new_element_reusing_a_published_name_is_a_warning():
+    occ = _occurrences(field_rows=[("Property", "ListAgentAOR", "AOR", "1.7"), ("Example", "ListAgentAOR", "AOR", "2.3")])
+    errors, warnings = linter.acronym_findings(occ)
+    assert not errors
+    assert len(warnings) == 1 and "ListAgentAOR" in warnings[0] and "Example.ListAgentAOR" in warnings[0]
+
+
+def test_published_names_and_the_yn_suffix_pass_the_acronym_check():
+    occ = _occurrences(field_rows=[
+        ("Property", "MediaURL", None, "1.7"),
+        ("Property", "ExampleYN", None, "2.2"),
+        ("Property", "ListAgentMlsId", None, "2.2"),
+    ])
+    assert linter.acronym_findings(occ) == ([], [])
+
+
+def test_acronym_check_is_skipped_without_a_release():
+    occ = _occurrences(field_rows=[("Example", "ExampleURL", None, "2.2")], release=None)
+    assert linter.acronym_findings(occ) == ([], [])
+
+
+def test_rows_added_in_a_future_version_must_be_draft():
+    rows = [
+        {"ModelName": "Property", "StandardName": "ListPrice", "ElementStatus": "Active", "AddedInVersion": "1.7"},
+        {"ModelName": "Property", "StandardName": "NewThing", "ElementStatus": "Draft", "AddedInVersion": "2.3"},
+        {"ModelName": "Property", "StandardName": "Early", "ElementStatus": "Active", "AddedInVersion": "2.3"},
+        {"ModelName": "Property", "StandardName": "Voted", "ElementStatus": "Approved", "AddedInVersion": 2.3},
+    ]
+    out = linter.status_version_errors(rows, "2.2", lambda r: f"{r['ModelName']}.{r['StandardName']}", "Field")
+    assert len(out) == 2
+    assert any("Active" in m and "Property.Early" in m for m in out)
+    assert any("Approved" in m and "Property.Voted" in m for m in out)
+
+
+def test_rows_with_no_element_status_are_errors():
+    rows = [{"LookupName": "ExampleZones", "StandardLookupValue": "Zone A", "AddedInVersion": "2.0"}]
+    out = linter.status_version_errors(rows, "2.2", lambda r: f"{r['LookupName']}:{r['StandardLookupValue']}", "Lookup")
+    assert len(out) == 1 and "no ElementStatus" in out[0] and "ExampleZones:Zone A" in out[0]
+
+
+def test_status_version_check_is_skipped_without_a_release():
+    rows = [{"StandardName": "Early", "ElementStatus": "Active", "AddedInVersion": "2.3"}]
+    assert linter.status_version_errors(rows, None, lambda r: r["StandardName"], "Field") == []
+
+
+def _v2_workbook(path, field_rows, lookup_rows, model_rows):
+    wb = Workbook()
+    model = wb.active
+    model.title = "Model"
+    model.append(["ModelName", "ModelType", "AddedInVersion"])
+    for r in model_rows:
+        model.append(list(r))
+    field = wb.create_sheet("Field")
+    field.append(["ModelName", "StandardName", "SimpleDataType", "LookupStatus", "LookupName", "ElementStatus", "AddedInVersion"])
+    for r in field_rows:
+        field.append(list(r))
+    lookup = wb.create_sheet("Lookup")
+    lookup.append(["LookupName", "StandardLookupValue", "ElementStatus", "AddedInVersion"])
+    for r in lookup_rows:
+        lookup.append(list(r))
+    wb.save(path)
+
+
+def test_end_to_end_reads_the_version_2_layout():
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "v2.xlsx")
+        _v2_workbook(
+            path,
+            field_rows=[
+                ("Property", "Sewer", "String List, Multi", "Open with Enumerations", "Sewer", "Active", "1.7"),
+                ("Property", "RoadSurface", "String List, Single", "Open with Enumerations", "Roadsurface", "Draft", "2.2"),
+                ("Property", "ExampleURL", "String", None, None, "Active", "2.3"),
+            ],
+            lookup_rows=[("Sewer", "Public Sewer", "Active", "1.7"), ("RoadSurface ", "Gravel", "Draft", "2.2")],
+            model_rows=[("Property", "Resource", "1.7"), ("Lot Size", "Shape", "2.2")],
+        )
+        result = subprocess.run(
+            [sys.executable, str(_LINTER_PATH), path, "--release", "2.2"], capture_output=True, text=True
+        )
+
+    assert result.returncode == 1
+    assert "Missing required sheet" not in result.stdout
+    for check in ("edge-whitespace", "simple-identifier", "lookup-name", "case-only", "new-name-acronym", "status-version"):
+        assert f"[{check}]" in result.stdout, check
+    assert "'Lot Size'" in result.stdout
+    assert "Property.ExampleURL" in result.stdout
+
+
+def test_end_to_end_clean_version_2_sheet_passes():
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "v2.xlsx")
+        _v2_workbook(
+            path,
+            field_rows=[("Property", "Sewer", "String List, Multi", "Open with Enumerations", "Sewer", "Active", "1.7")],
+            lookup_rows=[("Sewer", "Public Sewer", "Active", "1.7")],
+            model_rows=[("Property", "Resource", "1.7"), ("LotDimensions", "Shape", "2.2")],
+        )
+        result = subprocess.run(
+            [sys.executable, str(_LINTER_PATH), path, "--release", "2.2"], capture_output=True, text=True
+        )
+
+    assert result.returncode == 0, result.stdout
+    assert "Errors" not in result.stdout

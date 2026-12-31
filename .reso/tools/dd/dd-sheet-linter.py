@@ -7,7 +7,11 @@ validator for the DD sheets; lint-dd-sheet.py is its write-side counterpart (URL
 whitespace normalization). The SimpleDataType/LookupStatus agreement check moved here from
 lint-dd-sheet.py so all validation lives in one place.
 
-Usage: python3 dd-sheet-linter.py <path-to-xlsx> [--prev <path-to-previous-xlsx>]
+Usage: python3 dd-sheet-linter.py <path-to-xlsx> [--prev <path-to-previous-xlsx>] [--release <version>]
+
+Reads both layouts: the per-version layout (Fields and Lookups tabs, DD 1.7 to 2.1) and the version 2
+layout (Model, Field and Lookup tabs, DD 2.2 onward). --release names the version the sheet is being
+released as; checks 15 and 16 need it and are skipped without it.
 
 Checks:
   1. Sheet structure (expected sheets + columns)
@@ -21,6 +25,11 @@ Checks:
   9. Version Info sheet has valid version
  10. No empty StandardName / StandardLookupValue cells in data rows
  11. SimpleDataType and LookupStatus agree (a field is an enumeration IFF its type is a String List)
+ 12. No text cell starts or ends with whitespace
+ 13. Model names (resources and shapes) and field names are OData simple identifiers
+ 14. A field's LookupName names its lookup exactly, and no two names differ only by case
+ 15. A name new in this release writes an acronym with one capital (Url, not URL)
+ 16. A row added in a version later than the release is Draft, and every row carries an ElementStatus
 
 Exits non-zero if any errors are found.
 """
@@ -164,14 +173,235 @@ def synonym_collisions(
     return out
 
 
+# OData 4.01 CSDL, SimpleIdentifier: a letter or underscore, then letters, digits or underscores, at
+# most 128 characters. https://docs.oasis-open.org/odata/odata/v4.01/odata-v4.01-part3-csdl.html
+SIMPLE_IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
+# Two or more capitals in a row. In a name, an acronym is written as a word with one capital
+# (Url, Mls, Id), so a run of capitals marks an acronym written in capitals.
+CAPITAL_RUN_RE = re.compile(r"[A-Z]{2,}")
+# The capitals of an acronym, leaving the capital that starts the next word: MLSId -> Mls + Id.
+ACRONYM_RE = re.compile(r"[A-Z]{2,}(?=[A-Z][a-z]|[^A-Za-z]|$)")
+# The Yes/No suffix keeps its two capitals.
+YES_NO_SUFFIX = "YN"
+# Identifier columns per tab, for checks 14 and 15.
+IDENTIFIER_COLUMNS = {
+    "Model": ("ModelName",),
+    "Field": ("StandardName", "LookupName"),
+    "Lookup": ("LookupName",),
+}
+
+
+def version_key(value) -> tuple:
+    """'2.1', 2.1 and ' 2.1 ' all read as (2, 1); a blank or unreadable version reads as ()."""
+    text = "" if value is None else str(value).strip()
+    try:
+        return tuple(int(part) for part in text.split("."))
+    except ValueError:
+        return ()
+
+
+def row_spans(rows: list[int]) -> str:
+    """[2, 3, 4, 7] -> 'rows 2-4, 7'; a single row -> 'row 7'."""
+    rows = sorted(rows)
+    parts, start, prev = [], rows[0], rows[0]
+    for r in rows[1:] + [None]:
+        if r is not None and r == prev + 1:
+            prev = r
+            continue
+        parts.append(str(start) if start == prev else f"{start}-{prev}")
+        if r is not None:
+            start = prev = r
+    return ("rows " if len(rows) > 1 else "row ") + ", ".join(parts)
+
+
+def edge_whitespace_cells(ws, sheet_name) -> list[str]:
+    """No value in the Data Dictionary starts or ends with whitespace: a name, a value, a definition
+    or any other text. One message per distinct (column, value), with the rows it is on."""
+    rows = ws.iter_rows(values_only=True)
+    header = [str(c).strip() if c is not None else "" for c in next(rows)]
+    found: dict = {}
+    for r, row in enumerate(rows, start=2):
+        for col, val in zip(header, row):
+            if isinstance(val, str) and val != val.strip():
+                found.setdefault((col, val), []).append(r)
+    return [
+        f"{sheet_name} {col or '(no header)'} {val!r} starts or ends with whitespace ({row_spans(rs)})"
+        for (col, val), rs in sorted(found.items(), key=lambda kv: kv[1][0])
+    ]
+
+
+def simple_identifier_errors(rows, cols, sheet_name) -> list[str]:
+    """Model names, resources and shapes alike, and field names are OData structural names, so each
+    must be a SimpleIdentifier. One message per distinct invalid value."""
+    bad: dict = {}
+    for row in rows:
+        for col in cols:
+            val = row.get(col)
+            if val is None or str(val) == "":
+                continue
+            if not SIMPLE_IDENTIFIER_RE.match(str(val)):
+                bad.setdefault((col, str(val)), 0)
+                bad[(col, str(val))] += 1
+    return [
+        f"{sheet_name} {col} {val!r} is not an OData simple identifier ({n} row{'s' if n > 1 else ''})"
+        for (col, val), n in sorted(bad.items())
+    ]
+
+
+def _fold(name) -> str:
+    return str(name).strip().lower()
+
+
+def lookup_name_mismatches(
+    fields_data,
+    lookups_data,
+    lookup_name_col="LookupName",
+    lookup_value_col="StandardLookupValue",
+    status_col="LookupStatus",
+    field_name_col="StandardName",
+    resource_col="ResourceName",
+) -> list[str]:
+    """A field with standard values joins its lookup on the exact LookupName. When the exact name has
+    no values but a spelling that differs only in case or surrounding spaces does, the field points at
+    the wrong name: the join finds nothing and the field looks empty. Bare 'Open' fields are skipped:
+    their LookupName names the provider's own list."""
+    with_values = {
+        str(row.get(lookup_name_col))
+        for row in lookups_data
+        if row.get(lookup_name_col) and row.get(lookup_value_col)
+    }
+    by_fold: dict = {}
+    for name in with_values:
+        by_fold.setdefault(_fold(name), set()).add(name)
+    out = []
+    for row in fields_data:
+        name = row.get(lookup_name_col)
+        status = row.get(status_col)
+        if not name or not status or str(status).strip() == "Open" or str(name) in with_values:
+            continue
+        near = sorted(by_fold.get(_fold(name), set()) - {str(name)})
+        if near:
+            out.append(
+                f"{row.get(resource_col)}.{row.get(field_name_col)} has LookupName {str(name)!r}, "
+                f"which names no lookup; the Lookup tab has {', '.join(repr(n) for n in near)}"
+            )
+    return out
+
+
+def identifier_occurrences(tabs: dict, release) -> dict:
+    """Every identifier in the sheet, with where it occurs, split into rows new in this release
+    (AddedInVersion at or after it) and earlier rows. Without a release every row counts as earlier.
+    Names are compared after trimming; check 12 reports the whitespace."""
+    cut = version_key(release) if release else None
+    occ: dict = {}
+    for tab, rows in tabs.items():
+        for row in rows:
+            added = version_key(row.get("AddedInVersion"))
+            is_new = bool(cut) and bool(added) and added >= cut
+            for col in IDENTIFIER_COLUMNS.get(tab, ()):
+                val = row.get(col)
+                if val is None or not str(val).strip():
+                    continue
+                name = str(val).strip()
+                if tab == "Field" and col == "StandardName":
+                    where = f"{row.get('ModelName')}.{name}"
+                elif tab == "Field":
+                    where = f"LookupName on {row.get('ModelName')}.{row.get('StandardName')}"
+                else:
+                    where = f"{tab} {name}"
+                entry = occ.setdefault(name, {"new": [], "new_refs": [], "earlier": []})
+                # A new field that points at a lookup is a reference to the name, not a new use of it.
+                kind = "earlier" if not is_new else ("new_refs" if tab == "Field" and col == "LookupName" else "new")
+                entry[kind].append(where)
+    return occ
+
+
+def _sample(wheres: list[str], limit: int = 3) -> str:
+    unique = list(dict.fromkeys(wheres))
+    shown = ", ".join(unique[:limit])
+    return shown + (f" and {len(unique) - limit} more" if len(unique) > limit else "")
+
+
+def case_only_collisions(occ: dict) -> tuple[list[str], list[str]]:
+    """OData names are case-sensitive and people are not, so two names that differ only by case are
+    two names that read as one. An error when either spelling is new in this release, a warning when
+    both were published before it (changing a published name's case is a rename)."""
+    groups: dict = {}
+    for name in occ:
+        groups.setdefault(name.lower(), []).append(name)
+    errors, warnings = [], []
+    for _, names in sorted(groups.items()):
+        if len(names) < 2:
+            continue
+        names = sorted(names)
+        msg = "Names differ only by case: " + "; ".join(
+            f"{n} ({_sample(occ[n]['new'] + occ[n]['new_refs'] + occ[n]['earlier'])})" for n in names
+        )
+        (errors if any(not occ[n]["earlier"] for n in names) else warnings).append(msg)
+    return errors, warnings
+
+
+def acronym_form(name: str) -> str:
+    """The one-capital form of a name: ExampleMLSId -> ExampleMlsId, MediaURL -> MediaUrl. The Yes/No
+    suffix keeps its capitals."""
+    body, suffix = (name[: -len(YES_NO_SUFFIX)], YES_NO_SUFFIX) if name.endswith(YES_NO_SUFFIX) else (name, "")
+    return ACRONYM_RE.sub(lambda m: m.group(0)[0] + m.group(0)[1:].lower(), body) + suffix
+
+
+def acronym_findings(occ: dict) -> tuple[list[str], list[str]]:
+    """A name new in this release writes each acronym as a word with one capital. An error when the
+    name itself is new; a warning when a new element reuses a name published before the convention
+    (Property.ListAgentAOR), since following the convention there would give one field two spellings.
+    A new field that points at a published lookup is not flagged: it has to use the lookup's name."""
+    errors, warnings = [], []
+    for name, where in sorted(occ.items()):
+        if acronym_form(name) == name or not (where["new"] or where["new_refs"]):
+            continue
+        if where["earlier"]:
+            if not where["new"]:
+                continue
+            warnings.append(
+                f"{_sample(where['new'])}: new, and reuses the published name {name} "
+                f"(convention form {acronym_form(name)}; published on {_sample(where['earlier'])})"
+            )
+        else:
+            errors.append(f"New name {name} ({_sample(where['new'] + where['new_refs'])}) writes an acronym in capitals; "
+                          f"the convention form is {acronym_form(name)}")
+    return errors, warnings
+
+
+def status_version_errors(rows, release, label, sheet_name) -> list[str]:
+    """A row added in a version later than the release is not part of it yet, so it is Draft. Every
+    row carries an ElementStatus. One message per (status, AddedInVersion) group, naming the rows."""
+    if not release:
+        return []
+    cut = version_key(release)
+    groups: dict = {}
+    for row in rows:
+        status = str(row.get("ElementStatus") or "").strip()
+        added = version_key(row.get("AddedInVersion"))
+        if not status:
+            groups.setdefault(("no ElementStatus", row.get("AddedInVersion")), []).append(label(row))
+        elif added and added > cut and status != "Draft":
+            groups.setdefault((status, row.get("AddedInVersion")), []).append(label(row))
+    out = []
+    for (status, added), labels in sorted(groups.items(), key=lambda kv: str(kv[0])):
+        if status == "no ElementStatus":
+            out.append(f"{sheet_name}: {len(labels)} row(s) with no ElementStatus (AddedInVersion {added}): {_sample(labels, 5)}")
+        else:
+            out.append(f"{sheet_name}: {len(labels)} row(s) added in {added}, after {release}, are {status}, not Draft: {_sample(labels, 5)}")
+    return out
+
+
 def main() -> None:
     args = sys.argv[1:]
     if not args:
-        print("Usage: dd-sheet-linter.py <path-to-xlsx> [--prev <path-to-previous-xlsx>]")
+        print("Usage: dd-sheet-linter.py <path-to-xlsx> [--prev <path-to-previous-xlsx>] [--release <version>]")
         sys.exit(0)
 
     sheet_path = args[0]
     prev_path = args[args.index("--prev") + 1] if "--prev" in args else None
+    release = args[args.index("--release") + 1] if "--release" in args else None
 
     errors: list[tuple[str, str]] = []
     warnings: list[tuple[str, str]] = []
@@ -184,21 +414,31 @@ def main() -> None:
     prev_wb = load_workbook(Path(prev_path).resolve(), read_only=True, data_only=True) if prev_path else None
 
     # ── 1. Sheet structure ──
-    EXPECTED_MINIMAL = ["Fields", "Lookups"]
-    EXPECTED_FULL = ["Fields", "Lookups", "Changes", "Summary of Changes", "Version Info"]
-    for name in EXPECTED_MINIMAL:
-        if name not in wb.sheetnames:
-            add_error("structure", f"Missing required sheet: {name}")
-    for name in EXPECTED_FULL:
-        if name not in wb.sheetnames:
-            add_warning("structure", f"Missing optional sheet: {name}")
+    # The version 2 layout (DD 2.2 onward) has Model, Field and Lookup tabs; the per-version layout
+    # (DD 1.7 to 2.1) has Fields and Lookups.
+    v2 = all(name in wb.sheetnames for name in ("Model", "Field", "Lookup"))
+    if v2:
+        fields_tab, lookups_tab = "Field", "Lookup"
+        if "Change Log" not in wb.sheetnames:
+            add_warning("structure", "Missing optional sheet: Change Log")
+    else:
+        fields_tab, lookups_tab = "Fields", "Lookups"
+        EXPECTED_MINIMAL = ["Fields", "Lookups"]
+        EXPECTED_FULL = ["Fields", "Lookups", "Changes", "Summary of Changes", "Version Info"]
+        for name in EXPECTED_MINIMAL:
+            if name not in wb.sheetnames:
+                add_error("structure", f"Missing required sheet: {name}")
+        for name in EXPECTED_FULL:
+            if name not in wb.sheetnames:
+                add_warning("structure", f"Missing optional sheet: {name}")
 
-    if "Fields" not in wb.sheetnames or "Lookups" not in wb.sheetnames:
-        print("Cannot proceed without Fields and Lookups sheets.")
-        sys.exit(1)
+        if "Fields" not in wb.sheetnames or "Lookups" not in wb.sheetnames:
+            print("Cannot proceed without Fields and Lookups sheets (or Model, Field and Lookup sheets).")
+            sys.exit(1)
 
-    fields_data = sheet_to_dicts(wb["Fields"])
-    lookups_data = sheet_to_dicts(wb["Lookups"])
+    fields_data = sheet_to_dicts(wb[fields_tab])
+    lookups_data = sheet_to_dicts(wb[lookups_tab])
+    models_data = sheet_to_dicts(wb["Model"]) if v2 else []
 
     add_info("counts", f"Fields: {len(fields_data)} rows")
     add_info("counts", f"Lookups: {len(lookups_data)} rows")
@@ -217,7 +457,7 @@ def main() -> None:
         return default
 
     field_name_col = pick(field_headers, "StandardName", "FieldName", default="StandardName")
-    resource_col = pick(field_headers, "ResourceName", "Resource", default="ResourceName")
+    resource_col = pick(field_headers, "ModelName", "ResourceName", "Resource", default="ResourceName")
     lookup_name_col = pick(lookup_headers, "LookupName", default="LookupName")
     lookup_value_col = pick(lookup_headers, "StandardLookupValue", "LookupDisplayName", default="StandardLookupValue")
     synonym_col = pick(field_headers, "Synonyms")
@@ -267,8 +507,9 @@ def main() -> None:
                     if ch in val:
                         add_warning("unicode", f"{label} in {sheet_name} row {r}, col {c}")
 
-    check_unicode(wb["Fields"], "Fields")
-    check_unicode(wb["Lookups"], "Lookups")
+    data_tabs = (["Model"] if v2 else []) + [fields_tab, lookups_tab]
+    for tab in data_tabs:
+        check_unicode(wb[tab], tab)
 
     # ── 6. Enumerated lookups must define values ──
     # There is no rule that a LookupName matches a field name (RESO shares sets across fields, and a
@@ -335,6 +576,59 @@ def main() -> None:
     if "SimpleDataType" in field_headers and "LookupStatus" in field_headers:
         for msg in type_status_warnings(fields_data, field_name_col, resource_col):
             add_warning("type-status-agreement", msg)
+
+    # ── 12. No leading or trailing whitespace in any text cell ──
+    for tab in data_tabs:
+        for msg in edge_whitespace_cells(wb[tab], tab):
+            add_error("edge-whitespace", msg)
+
+    # ── 13. OData simple identifiers ──
+    if v2:
+        for msg in simple_identifier_errors(models_data, ["ModelName"], "Model"):
+            add_error("simple-identifier", msg)
+    for msg in simple_identifier_errors(
+        fields_data, [c for c in (resource_col, field_name_col, "SourceModelName", "SourceResource") if c in field_headers], fields_tab
+    ):
+        add_error("simple-identifier", msg)
+
+    # ── 14. LookupName resolves exactly; no names that differ only by case ──
+    for msg in lookup_name_mismatches(
+        fields_data, lookups_data, lookup_name_col, lookup_value_col, "LookupStatus", field_name_col, resource_col
+    ):
+        add_error("lookup-name", msg)
+    tabs = {"Model": models_data, "Field": fields_data, "Lookup": lookups_data} if v2 else {
+        "Field": [{**r, "ModelName": r.get(resource_col)} for r in fields_data],
+        "Lookup": lookups_data,
+    }
+    occ = identifier_occurrences(tabs, release)
+    case_errors, case_warnings = case_only_collisions(occ)
+    for msg in case_errors:
+        add_error("case-only", msg)
+    for msg in case_warnings:
+        add_warning("case-only", msg)
+
+    # ── 15. New names write acronyms with one capital ──
+    acronym_errors, acronym_warnings = acronym_findings(occ)
+    for msg in acronym_errors:
+        add_error("new-name-acronym", msg)
+    for msg in acronym_warnings:
+        add_warning("new-name-acronym", msg)
+
+    # ── 16. Rows added after the release are Draft; every row has an ElementStatus ──
+    if release and "ElementStatus" in field_headers:
+        for msg in status_version_errors(
+            fields_data, release, lambda r: f"{r.get(resource_col)}.{r.get(field_name_col)}", fields_tab
+        ):
+            add_error("status-version", msg)
+    if release and "ElementStatus" in lookup_headers:
+        for msg in status_version_errors(
+            lookups_data, release, lambda r: f"{r.get(lookup_name_col)}:{r.get(lookup_value_col)}", lookups_tab
+        ):
+            add_error("status-version", msg)
+    if release:
+        blank = sum(1 for r in fields_data + lookups_data if not version_key(r.get("AddedInVersion")))
+        if blank:
+            add_info("added-in-version", f"{blank} Field and Lookup row(s) with no AddedInVersion")
 
     # ── Report ──
     print("\n╔══════════════════════════════════════════╗")
