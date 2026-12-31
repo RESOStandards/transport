@@ -47,9 +47,11 @@ All DD reference tooling lives in [`.reso/tools/dd/`](.reso/tools/dd/). The XLSX
 |---|---|
 | `generate-reference-metadata.py` | XLSX → `dd-{ver}.json` reference metadata. |
 | `check-dd-reference-fitness.py` | Fitness checks on the generated JSON (principles in `dd-reference-fitness-principles.md`). |
-| `dd-sheet-linter.py` | Read-only **validation** of an XLSX: structure, PascalCase, duplicates, Unicode cleanliness, referential integrity, and the SimpleDataType/LookupStatus agreement check. |
+| `dd-sheet-linter.py` | Read-only **validation** of an XLSX, in the per-version layout (Fields, Lookups) or the version 2 layout (Model, Field, Lookup): structure, PascalCase, duplicates, Unicode cleanliness, empty enumerations, synonym collisions, the SimpleDataType/LookupStatus agreement check, no leading or trailing whitespace in any cell, OData simple identifiers for model and field names, exact LookupName joins, names that differ only by case, and, with `--release`, the acronym convention for new names and Draft status for rows added after the release. |
 | `lint-dd-sheet.py` | The **writer**: normalizes an XLSX in place — canonical `dd.reso.org` URLs and whitespace trim. openpyxl, never SheetJS. |
 | `diff-dd-sheet.py` | Row-level XLSX/JSON diffs (markdown for PR comments and `CHANGELOG.md`). |
+| `dd_model.py` | Library: reads a DD version from either sheet layout or either JSON shape into one shape, so a change of layout never reads as a change to the standard. |
+| `dd_evolution.py` | Library: the version break test. Classifies every difference between two versions with the release level it requires (PATCH, MINOR or MAJOR) and what a provider may do while the element changes, then checks a version's Change Log, its LookupStatus agreement and its seeding links. The reasoning for LookupStatus changes is in `dd-lookup-status-changes.md`. |
 
 Validation (read-only) and normalization (write) are deliberately separate tools: `dd-sheet-linter.py` reports, `lint-dd-sheet.py` writes.
 
@@ -66,6 +68,7 @@ $PY .reso/tools/dd/check-dd-reference-fitness.py references/dd/json/dd-*.json
 
 # Validate a sheet (read-only), then normalize it (write)
 $PY .reso/tools/dd/dd-sheet-linter.py references/dd/RESODataDictionary-2.1.xlsx
+$PY .reso/tools/dd/dd-sheet-linter.py path/to/version-2-layout.xlsx --release 2.2   # adds the new-name and status checks
 $PY .reso/tools/dd/lint-dd-sheet.py references/dd/RESODataDictionary-2.1.xlsx 2.1
 
 # Tests
